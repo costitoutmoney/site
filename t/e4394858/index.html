@@ -1,0 +1,226 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>Shorts Feed Test</title></head><body>
+
+<style>
+/* VOICE work: blind feed study
+   IDEA a Shorts feed: clips autoplay, you swipe when bored
+   PICTURE the clip filling a phone frame; then a tap-only survey
+   COLOUR near-black ground, white ink, yellow accents
+   TYPE system sans
+   LAYOUT one column, phone-first */
+:root{color-scheme:dark;--bg:#0d0e11;--ink:#f2f3f5;--mut:#9aa0ab;--yel:#ffd600;--card:#1a1c21;--sel:#3a3000}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif;margin:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:440px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;padding:12px 0 8px;font-size:14px;color:var(--mut)}
+.bar{height:4px;background:var(--card);border-radius:2px;overflow:hidden}.bar i{display:block;height:100%;background:var(--yel);width:0}
+.stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px 0;touch-action:none}
+.stage video{position:absolute;height:calc(100% - 20px);max-height:70vh;aspect-ratio:9/16;max-width:100%;border-radius:18px;background:#000;object-fit:cover}
+.stage video.off{visibility:hidden}
+#swipe{width:100%;font:700 18px system-ui,sans-serif;border:0;border-radius:14px;padding:16px;background:var(--card);color:var(--ink);margin-bottom:max(16px,env(safe-area-inset-bottom,0px));cursor:pointer}
+.panel{padding:20px 0 40px}
+h1{font-size:28px;line-height:1.1;margin:8px 0 12px}
+h2{font-size:18px;line-height:1.3;margin:26px 0 4px}
+p{color:var(--mut);margin:0 0 14px}
+.btn{font:700 18px system-ui,sans-serif;border:0;border-radius:14px;padding:16px;background:var(--yel);color:#111;width:100%;cursor:pointer}
+.hint{font-size:14px;color:var(--mut);margin:4px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.grid button{padding:0;border:3px solid transparent;border-radius:10px;overflow:hidden;background:#000;cursor:pointer;aspect-ratio:9/16}
+.grid button img{width:100%;height:100%;object-fit:cover;display:block}
+.grid button.on{border-color:var(--yel)}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{font:15px system-ui,sans-serif;border:1px solid #2c2f36;border-radius:10px;padding:9px 12px;background:var(--card);color:var(--ink);cursor:pointer}
+.opts button.on{background:var(--sel);border-color:var(--yel)}
+textarea{width:100%;min-height:70px;font:16px system-ui,sans-serif;background:var(--card);color:var(--ink);border:1px solid #2c2f36;border-radius:10px;padding:10px}
+.code{font:600 15px ui-monospace,Menlo,monospace;background:var(--card);border-radius:12px;padding:12px;overflow-wrap:anywhere;user-select:all;color:var(--yel);margin-bottom:10px}
+</style>
+
+<div class="wrap">
+  <div class="top"><span id="lbl">Shorts feed test</span><span id="count"></span></div>
+  <div class="bar"><i id="prog"></i></div>
+
+  <div class="panel" id="intro">
+    <h1>Scroll like you normally do</h1>
+    <p>You'll see about 40 short clips, each up to 12 seconds. Turn your sound on.</p>
+    <p><b style="color:var(--ink)">Swipe away the moment you'd scroll past</b> in your real feed: tap Swipe, swipe up on the video, or press the down-arrow key. If you'd keep watching, do nothing; it moves on by itself.</p>
+    <p>About 4–6 minutes, then 1 minute of tap-to-answer questions.</p>
+    <button class="btn" id="go">Start</button>
+    <p id="note" style="margin-top:12px;font-size:14px"></p>
+  </div>
+
+  <div class="stage" id="stage" hidden><video id="va" playsinline preload="auto"></video><video id="vb" class="off" playsinline preload="auto"></video></div>
+  <button id="swipe" hidden>Swipe away ↑</button>
+
+  <div class="panel" id="survey" hidden>
+    <h1>Almost done: a few quick taps</h1>
+    <h2>1. Which of these do you remember seeing just now?</h2><div class="hint">Tap all you remember. Some were not in your feed.</div><div class="grid" id="qRecall"></div>
+    <h2>2. Which would you watch all the way to the end?</h2><div class="hint">Pick up to 3.</div><div class="grid" id="qFull"></div>
+    <h2>3. When you swiped away, why? (up to 3)</h2><div class="opts" id="qWhy"></div>
+    <h2>4. When you stayed, what made you stop? (up to 3)</h2><div class="opts" id="qStop"></div>
+    <h2>5. Did any voice sound robotic or AI-made?</h2><div class="opts" id="qVoice"></div>
+    <h2>6. Compared with your normal feed, this felt…</h2><div class="opts" id="qFeel"></div>
+    <h2>7. Your age</h2><div class="opts" id="qAge"></div>
+    <h2>8. How often do you watch Shorts, TikTok or Reels?</h2><div class="opts" id="qFreq"></div>
+    <h2>9. What language do you mostly watch videos in?</h2><div class="opts" id="qLang"></div>
+    <h2>Anything else? (optional)</h2><textarea id="qNote" maxlength="300"></textarea>
+    <p></p><button class="btn" id="submit">Submit my answers</button>
+  </div>
+
+  <div class="panel" id="done" hidden>
+    <h1>Thank you!</h1>
+    <p id="saved">Your answers are saved.</p>
+    <div id="codebox" hidden>
+      <p>Last step: tap the button to send your answers. It opens a page that says "Your response has been recorded".</p>
+      <a class="btn" id="send" href="#" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">Send my answers</a>
+      <p style="margin-top:18px;font-size:13px">Only if the button doesn't work: copy this code and send it to the person who shared the link.</p>
+      <div class="code" id="code" style="font-size:12px"></div>
+      <button class="btn" id="copy" style="background:var(--card);color:var(--ink);font-size:15px;padding:10px">Copy code</button>
+      <p id="copied" style="margin-top:8px;font-size:14px"></p>
+    </div>
+    <p style="margin-top:28px;font-size:13px">Photos in some clips via Wikimedia Commons: Cropped image of Daniel Ek.jpg by Patrik Ragnarsson from Linköping, Sweden (CC BY 2.0); Daniel Ek addressing Spotify staff.jpg by Jon Åslund profile (CC BY 2.0); Spotify App Logo.svg by Spotify (Public domain); Roasted coffee beans.jpg by MarkSweep (Public domain); Roasted coffee beans on the surface. 01.jpg by A S M Jobaer (CC BY-SA 4.0); Coffee Berries.jpg by Jonathan Wilkins (CC BY-SA 3.0); A flat-screen television.jpg by EvanProdromou (CC BY-SA 4.0); House Meter - Flickr - Brian in Cleveland.jpg by Brian Cassidy from Cleveland, OH, USA (CC BY 2.0); BalticServers data center.jpg by BalticServers.com (CC BY-SA 3.0). Other clips are short excerpts of public YouTube Shorts used for private research.</p>
+  </div>
+</div>
+
+<script>
+{
+const FORM = "https://docs.google.com/forms/d/e/1FAIpQLSdGW-LmgVdxMubi5Yy9p3Ul6BU4E1aEp1-e2K-WeXUnYem3zQ/formResponse", ENTRY = "1906766593";
+const MAN = [{"id":"v01","g":"f"},{"id":"v02","g":"f"},{"id":"v03","g":"m"},{"id":"v04","g":"f"},{"id":"v05","g":"o","t":2,"y":0},{"id":"v06","g":"o","t":3,"y":3},{"id":"v07","g":"o","t":2,"y":1},{"id":"v08","g":"o","t":1,"y":2},{"id":"v09","g":"m"},{"id":"v10","g":"o","t":3,"y":0},{"id":"v11","g":"m"},{"id":"v12","g":"q","p":1,"b":1},{"id":"v13","g":"f"},{"id":"v14","g":"o","t":2,"y":3},{"id":"v15","g":"f"},{"id":"v16","g":"m"},{"id":"v17","g":"q","p":2,"b":1},{"id":"v18","g":"o","t":0,"y":0},{"id":"v19","g":"o","t":1,"y":1},{"id":"v20","g":"o","t":0,"y":1},{"id":"v21","g":"m"},{"id":"v22","g":"m"},{"id":"v23","g":"m"},{"id":"v24","g":"f"},{"id":"v25","g":"f"},{"id":"v26","g":"q","p":2,"b":0},{"id":"v27","g":"q","p":3,"b":0},{"id":"v28","g":"f"},{"id":"v29","g":"m"},{"id":"v30","g":"q","p":0,"b":1},{"id":"v31","g":"f"},{"id":"v32","g":"m"},{"id":"v33","g":"o","t":3,"y":1},{"id":"v34","g":"o","t":0,"y":3},{"id":"v35","g":"o","t":1,"y":0},{"id":"v36","g":"f"},{"id":"v37","g":"q","p":1,"b":0},{"id":"v38","g":"f"},{"id":"v39","g":"f"},{"id":"v40","g":"m"},{"id":"v41","g":"f"},{"id":"v42","g":"f"},{"id":"v43","g":"f"},{"id":"v44","g":"f"},{"id":"v45","g":"m"},{"id":"v46","g":"f"},{"id":"v47","g":"o","t":3,"y":2},{"id":"v48","g":"q","p":3,"b":1},{"id":"v49","g":"f"},{"id":"v50","g":"o","t":1,"y":3},{"id":"v51","g":"m"},{"id":"v52","g":"q","p":0,"b":0},{"id":"v53","g":"f"},{"id":"v54","g":"f"},{"id":"v55","g":"m"},{"id":"v56","g":"o","t":0,"y":2},{"id":"v57","g":"f"},{"id":"v58","g":"o","t":2,"y":2},{"id":"v59","g":"m"}];
+const IDX = Object.fromEntries(MAN.map((c, i) => [c.id, i]));
+const OPT = {
+  qWhy: ["Boring start", "Topic didn't interest me", "Looked like an ad", "Looked AI-made or fake", "Too much text or numbers", "Voice was off-putting", "Too slow", "Seen this kind of thing before"],
+  qStop: ["Funny", "Surprising fact", "A real person", "A cartoon or character", "Wanted to know the answer", "Something I use or buy", "Good visuals"],
+  qVoice: ["Yes, several", "One or two", "No", "Didn't notice"],
+  qFeel: ["Like my normal feed", "Slower than usual", "More boring than usual", "More interesting than usual"],
+  qAge: ["Under 30", "30–49", "50+"],
+  qFreq: ["Daily", "Weekly", "Rarely"],
+  qLang: ["English", "Korean", "Both about equally", "Other"]};
+const MAX = {qWhy: 3, qStop: 3, qVoice: 1, qFeel: 1, qAge: 1, qFreq: 1, qLang: 1, qRecall: 99, qFull: 3};
+const $ = id => document.getElementById(id);
+let seed = Math.floor(Math.random() * 2147483646) + 1;
+const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const shuffle = a => { for (let j = a.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [a[j], a[k]] = [a[k], a[j]]; } return a; };
+const b36 = (n, w) => n.toString(36).padStart(w, "0");
+
+const hashG = (location.hash || "").replace("#", "").toLowerCase();
+const GROUPS = "abcd"; const group = GROUPS.includes(hashG) && hashG.length === 1 ? hashG : GROUPS[Math.floor(Math.random() * 4)];
+const gi = GROUPS.indexOf(group);
+
+function plan() {
+  const ours = [0, 1, 2, 3].map(t => MAN.find(c => c.g === "o" && c.t === t && c.y === (t + gi) % 4));
+  const pairs = [0, 1, 2, 3].map(p => MAN.find(c => c.g === "q" && c.p === p && c.b === (((p + gi) % 2) === 0 ? 1 : 0)));
+  const other = MAN.filter(c => c.g === "m"); const fill = shuffle(MAN.filter(c => c.g === "f"));
+  const warm = fill.slice(0, 3), rest = [...ours, ...pairs, ...other, ...fill.slice(3)];
+  for (let attempt = 0; attempt < 5000; attempt++) {
+    const left = shuffle(rest.slice()), seq = []; let ok = true;
+    while (left.length) {
+      const run = seq.slice(-2).every(c => c && c.g !== "f") && seq.length >= 2;
+      const lastO = seq.map(c => c.g).lastIndexOf("o");
+      const cand = left.filter(c => !(run && c.g !== "f") && !(c.g === "o" && lastO >= 0 && seq.length - lastO < 6));
+      if (!cand.length) { ok = false; break; }
+      const pick = cand[Math.floor(rnd() * cand.length)]; seq.push(pick); left.splice(left.indexOf(pick), 1);
+    }
+    if (ok) return { warm, seq, ours, pairs };
+  }
+  return { warm, seq: shuffle(rest.slice()), ours, pairs };
+}
+
+const TESTMODE = hashG === "t";                     // #t = 2-clip check of the send button; rows are marked TEST
+const P = plan(); const FEED = TESTMODE ? [...P.warm.slice(0, 1), P.seq.find(c => c.g === "o")] : [...P.warm, ...P.seq];
+const watch = {}; let i = 0, ref = null, uid = null, ready = false, cur = $("va"), nxt = $("vb"), timer = null, advancing = false;
+
+function show(id) { for (const x of ["intro", "stage", "swipe", "survey", "done"]) $(x).hidden = !(x === id || (id === "stage" && x === "swipe")); }
+function progress() { $("count").textContent = Math.min(i, FEED.length) + " / " + FEED.length; $("prog").style.width = (100 * i / FEED.length) + "%"; }
+
+async function init() {
+  $("note").textContent = "Loading…";
+  const t = setTimeout(() => { ready = true; $("note").textContent = ""; }, 6000);
+  try {
+    ref = null;
+  } catch (e) { ref = null; }
+  clearTimeout(t); ready = true; $("note").textContent = "";
+}
+
+function load(v, c) { v.src = c.id + ".mp4"; v.load(); }
+function play() {
+  if (i >= FEED.length) { startSurvey(); return; }
+  advancing = false; progress();
+  const v = cur; v.classList.remove("off"); nxt.classList.add("off");
+  v.currentTime = 0; v.muted = false; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+  if (i + 1 < FEED.length) load(nxt, FEED[i + 1]);
+  clearTimeout(timer); timer = setTimeout(() => next(true), 14000);           // safety if 'ended' never fires
+}
+function next(stayed) {
+  if (advancing || i >= FEED.length) return; advancing = true; clearTimeout(timer);
+  const c = FEED[i]; const ms = stayed ? 12000 : Math.max(0, Math.min(12000, Math.round(cur.currentTime * 1000)));
+  watch[c.id] = ms; cur.pause();
+  i++; [cur, nxt] = [nxt, cur]; setTimeout(play, stayed ? 250 : 120);
+}
+$("va").addEventListener("ended", () => { if (cur === $("va")) next(true); });
+$("vb").addEventListener("ended", () => { if (cur === $("vb")) next(true); });
+$("va").addEventListener("error", () => { if (cur === $("va")) next(true); });
+$("vb").addEventListener("error", () => { if (cur === $("vb")) next(true); });
+$("swipe").addEventListener("click", () => next(false));
+let y0 = null;
+$("stage").addEventListener("touchstart", e => { y0 = e.touches[0].clientY; }, { passive: true });
+$("stage").addEventListener("touchend", e => { if (y0 !== null && e.changedTouches[0].clientY - y0 < -40) next(false); y0 = null; });
+document.addEventListener("keydown", e => { if (!$("stage").hidden && (e.key === "ArrowDown" || e.key === " ")) { e.preventDefault(); next(false); } });
+
+$("go").addEventListener("click", () => { if (!ready) return; show("stage"); load(cur, FEED[0]); play(); });
+
+// ---------- survey ----------
+const ans = { qWhy: [], qStop: [], qVoice: [], qFeel: [], qAge: [], qFreq: [], qLang: [], qRecall: [], qFull: [] };
+let recallIds = [], fullIds = [];
+function toggle(q, val, el, group) {
+  const a = ans[q], k = a.indexOf(val);
+  if (k >= 0) { a.splice(k, 1); el.classList.remove("on"); return; }
+  if (MAX[q] === 1) { a.length = 0; group.querySelectorAll("button").forEach(b => b.classList.remove("on")); }
+  else if (a.length >= MAX[q]) return;
+  a.push(val); el.classList.add("on");
+}
+function opts(q) { const box = $(q); OPT[q].forEach((t, k) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = () => toggle(q, k, b, box); box.appendChild(b); }); }
+function stills(q, ids) {
+  const box = $(q); ids.forEach(id => { const b = document.createElement("button"); b.type = "button"; const im = document.createElement("img"); im.src = id + ".jpg"; im.alt = ""; b.appendChild(im); b.onclick = () => toggle(q, id, b, box); box.appendChild(b); });
+}
+function startSurvey() {
+  clearTimeout(timer); cur.pause(); progress();
+  const seen = new Set(P.seq.map(c => c.id));
+  const oursSeen = shuffle(P.ours.slice()).slice(0, 2), otherSeen = shuffle(P.seq.filter(c => c.g === "m" || c.g === "q")).slice(0, 2);
+  const oursUnseen = shuffle(MAN.filter(c => c.g === "o" && !seen.has(c.id))).slice(0, 2), pairUnseen = MAN.filter(c => c.g === "q" && !seen.has(c.id)).slice(0, 2);
+  recallIds = shuffle([...oursSeen, ...otherSeen, ...oursUnseen, ...pairUnseen].map(c => c.id));
+  fullIds = shuffle([...P.ours, ...shuffle(P.seq.filter(c => c.g === "m" || c.g === "q")).slice(0, 4)].map(c => c.id));
+  stills("qRecall", recallIds); stills("qFull", fullIds);
+  ["qWhy", "qStop", "qVoice", "qFeel", "qAge", "qFreq", "qLang"].forEach(opts);
+  show("survey"); window.scrollTo(0, 0);
+}
+function code() {
+  const seqPart = FEED.map(c => b36(IDX[c.id], 2) + b36(Math.round((watch[c.id] ?? 0) / 500), 1)).join("");
+  const sel = (ids, chosen) => ids.map(id => b36(IDX[id], 2) + (chosen.includes(id) ? "1" : "0")).join("");
+  const one = q => ans[q].length ? ans[q].map(String).join("") : "x";
+  return [(TESTMODE ? "TEST-" : "") + "R2" + group, seqPart, sel(recallIds, ans.qRecall), sel(fullIds, ans.qFull), one("qWhy"), one("qStop"), one("qVoice"), one("qFeel"), one("qAge"), one("qFreq"), one("qLang")].join(".") + ($("qNote").value.trim() ? "|" + $("qNote").value.trim().replace(/\s+/g, " ") : "");
+}
+$("submit").addEventListener("click", async () => {
+  $("submit").disabled = true; const c = code();
+  const body = { round: 2, clipLen: 12, group, warm: P.warm.map(x => x.id), seq: P.seq.map(x => x.id), watch, recall: recallIds, recallPicked: ans.qRecall, full: fullIds, fullPicked: ans.qFull,
+    why: ans.qWhy, stop: ans.qStop, voice: ans.qVoice, feel: ans.qFeel, age: ans.qAge, freq: ans.qFreq, lang: ans.qLang, note: $("qNote").value.trim().slice(0, 300), code: c, at: Date.now() };
+  let saved = false;
+  try {
+    await fetch(FORM, { method: "POST", mode: "no-cors", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "entry." + ENTRY + "=" + encodeURIComponent(c) });
+    saved = true;
+  } catch (e) { saved = false; }
+  show("done");
+  if (saved) { $("saved").textContent = "Your answers were sent. You can close this page."; return; }
+  if (!saved) {
+    $("saved").textContent = "One last step:"; $("codebox").hidden = false; $("code").textContent = c;
+    $("send").href = FORM + "?entry." + ENTRY + "=" + encodeURIComponent(c) + "&submit=Submit";
+    $("send").addEventListener("click", () => { setTimeout(() => { $("send").textContent = "Sent, thank you!"; $("send").style.background = "var(--card)"; $("send").style.color = "var(--ink)"; }, 400); });
+  }
+});
+$("copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("code").textContent); $("copied").textContent = "Copied. Now paste it in a text message."; }
+  catch (e) { $("copied").textContent = "Couldn't copy automatically: press and hold the code to select it, then copy."; }
+});
+progress(); init();
+}
+</script>
+</body></html>
