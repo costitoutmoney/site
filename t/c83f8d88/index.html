@@ -1,0 +1,82 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>Voice Check</title>
+<style>
+:root{color-scheme:dark;--bg:#0d0e11;--ink:#f2f3f5;--mut:#9aa0ab;--yel:#ffd600;--card:#1a1c21;--sel:#3a3000}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif;margin:0;padding:0 max(16px,env(safe-area-inset-left,0px)) 40px}
+.wrap{max-width:520px;margin:0 auto}
+h1{font-size:28px;line-height:1.1;margin:22px 0 10px}h2{font-size:18px;margin:26px 0 6px}
+p{color:var(--mut);margin:0 0 12px}
+.btn{font:700 18px system-ui,sans-serif;border:0;border-radius:14px;padding:16px;background:var(--yel);color:#111;width:100%;cursor:pointer}
+.row{background:var(--card);border-radius:14px;padding:12px;margin:10px 0}
+.row .top{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.play{font:700 15px system-ui,sans-serif;border:0;border-radius:10px;padding:10px 14px;background:#2c2f36;color:var(--ink);cursor:pointer;white-space:nowrap}
+.play.on{background:var(--yel);color:#111}
+.rate{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.rate button,.opts button{font:15px system-ui,sans-serif;border:1px solid #2c2f36;border-radius:10px;padding:9px 4px;background:#14161a;color:var(--ink);cursor:pointer}
+.rate button.on,.opts button.on{background:var(--sel);border-color:var(--yel)}
+.scale{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:4px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.step{font-size:14px;color:var(--mut)}
+</style></head><body><div class="wrap">
+<div id="intro">
+  <h1>Which voices sound like a real person?</h1>
+  <p>You'll hear the same short script read by 6 different voices, 3 times (about 4 minutes). Sound on, headphones if you have them.</p>
+  <p>Play each one and tap how real it sounds: 1 = robot, 5 = real person.</p>
+  <button class="btn" id="go">Start</button>
+</div>
+<div id="test" hidden></div>
+<div id="about" hidden>
+  <h2>Your age</h2><div class="opts" id="qAge"></div>
+  <h2>How often do you watch Shorts, TikTok or Reels?</h2><div class="opts" id="qFreq"></div>
+  <h2>What language do you mostly watch videos in?</h2><div class="opts" id="qLang"></div>
+  <p></p><button class="btn" id="submit">Submit my answers</button>
+</div>
+<div id="done" hidden><h1>Thank you!</h1><p id="msg">Your answers were sent. You can close this page.</p></div>
+</div>
+<script>
+{
+const SCRIPTS = [["e985e2", "edbf9b", "9c4b35", "070fff", "71cab4", "afe3b5"], ["4d67df", "a3fb92", "4c915b", "56f2d3", "19fdd0", "cbbf14"], ["ce0e65", "605278", "d5a30b", "61d5e8", "69eebd", "4feec3"]];
+const FORM = "https://docs.google.com/forms/d/e/1FAIpQLSdGW-LmgVdxMubi5Yy9p3Ul6BU4E1aEp1-e2K-WeXUnYem3zQ/formResponse", ENTRY = "1906766593";
+const $ = id => document.getElementById(id);
+const shuffle = a => { for (let j = a.length - 1; j > 0; j--) { const k = Math.floor(Math.random() * (j + 1)); [a[j], a[k]] = [a[k], a[j]]; } return a; };
+const rating = {}, pick = [null, null, null], about = { qAge: null, qFreq: null, qLang: null };
+const sOrder = shuffle([0, 1, 2]); let step = 0; const audio = new Audio(); let playingBtn = null;
+const TEST = location.hash === "#t";
+function stopAudio() { audio.pause(); if (playingBtn) { playingBtn.classList.remove("on"); playingBtn.textContent = "▶ Play"; playingBtn = null; } }
+audio.addEventListener("ended", stopAudio);
+function render() {
+  stopAudio(); const si = sOrder[step], files = shuffle(SCRIPTS[si].slice()), box = $("test"); box.innerHTML = "";
+  const h = document.createElement("div");
+  h.innerHTML = `<p class="step">Script ${step + 1} of 3</p><h2>Rate each voice</h2><p>Same words, 6 voices. Play each, then tap 1–5.</p>`; box.appendChild(h);
+  files.forEach((f, n) => {
+    const row = document.createElement("div"); row.className = "row";
+    row.innerHTML = `<div class="top"><button class="play">▶ Play</button><b>Voice ${n + 1}</b></div><div class="rate"></div><div class="scale"><span>robot</span><span>real person</span></div>`;
+    const pb = row.querySelector(".play");
+    pb.onclick = () => { if (playingBtn === pb) { stopAudio(); return; } stopAudio(); audio.src = f + ".m4a"; audio.play().catch(() => {}); pb.classList.add("on"); pb.textContent = "■ Stop"; playingBtn = pb; };
+    const rb = row.querySelector(".rate");
+    for (let v = 1; v <= 5; v++) { const b = document.createElement("button"); b.type = "button"; b.textContent = v; b.onclick = () => { rating[f] = v; rb.querySelectorAll("button").forEach(x => x.classList.remove("on")); b.classList.add("on"); }; rb.appendChild(b); }
+    box.appendChild(row);
+  });
+  const q = document.createElement("div"); q.innerHTML = `<h2>Which one would you keep listening to?</h2><div class="opts"></div>`;
+  const ob = q.querySelector(".opts");
+  files.forEach((f, n) => { const b = document.createElement("button"); b.type = "button"; b.textContent = "Voice " + (n + 1); b.onclick = () => { pick[si] = f; ob.querySelectorAll("button").forEach(x => x.classList.remove("on")); b.classList.add("on"); }; ob.appendChild(b); });
+  box.appendChild(q);
+  const nx = document.createElement("button"); nx.className = "btn"; nx.style.marginTop = "18px"; nx.textContent = step < 2 ? "Next script" : "Almost done";
+  nx.onclick = () => { step++; window.scrollTo(0, 0); if (step < 3) render(); else { stopAudio(); $("test").hidden = true; $("about").hidden = false; } };
+  box.appendChild(nx);
+}
+function opts(id, labels) { const box = $(id); labels.forEach((t, k) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = () => { about[id] = k; box.querySelectorAll("button").forEach(x => x.classList.remove("on")); b.classList.add("on"); }; box.appendChild(b); }); }
+opts("qAge", ["Under 30", "30–49", "50+"]); opts("qFreq", ["Daily", "Weekly", "Rarely"]); opts("qLang", ["English", "Korean", "Both about equally", "Other"]);
+$("go").onclick = () => { $("intro").hidden = true; $("test").hidden = false; render(); };
+$("submit").onclick = async () => {
+  $("submit").disabled = true;
+  const r = SCRIPTS.map(s => s.map(f => rating[f] || 0).join("")).join("-");
+  const p = SCRIPTS.map((s, i) => pick[i] ? s.indexOf(pick[i]) : "x").join("");
+  const a = ["qAge", "qFreq", "qLang"].map(k => about[k] ?? "x").join("");
+  const code = (TEST ? "TEST-" : "") + "V1." + r + "." + p + "." + a + "." + sOrder.join("");
+  try { await fetch(FORM, { method: "POST", mode: "no-cors", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "entry." + ENTRY + "=" + encodeURIComponent(code) }); }
+  catch (e) { $("msg").textContent = "Sending failed. Please copy this and send it to the person who shared the link: " + code; }
+  $("about").hidden = true; $("done").hidden = false; window.scrollTo(0, 0);
+};
+}
+</script></body></html>
